@@ -6,7 +6,15 @@ local Toc = dofile("Tools/HonourBound/toc.lua")
 
 H.start("WeaponJourney.toc")
 local f = assert(io.open("WeaponJourney.toc", "rb"))
-local parsed = Toc.parse(f:read("*a"))
+local text = f:read("*a")
+local parsed = Toc.parse(text)
 f:close()
 Toc.check(H, parsed, "WeaponJourney.toc")
+
+-- One build serves both clients.
+local interfaces = {}
+for value in (text:match("## Interface:([^\r\n]*)") or ""):gmatch("%d+") do interfaces[value] = true end
+H.ok(interfaces["11509"], "Classic Era (11509) is listed")
+H.ok(interfaces["16001"], "WoW Forever (16001) is listed")
+
 H.done()

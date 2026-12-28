@@ -46,8 +46,7 @@ local function DebugOut(topic, msg)
 end
 
 -- ******************************** Locale-independent detection (LOC-1) *******************************
--- weaponSkillNameCache is nil until CacheWeaponSkillNames() runs on PLAYER_ENTERING_WORLD.
--- Falls back to the engine's English seed until then (covers enUS/enGB out of the box).
+-- Classic Era only. Cleared when the skill lines change; the next ReadWeaponSkills rebuilds it.
 local weaponSkillNameCache = nil
 
 -- ******************************** About dialog *******************************
@@ -114,6 +113,7 @@ end
 ---local Read every skill line out of the client into a plain array the engine
 ---can work on: { name, rank, maxRank, isAbandonable } plus the header grouping.
 ---This is the only place that touches GetNumSkillLines/GetSkillLineInfo.
+---Classic Era only: WoW Forever has no such globals (see ReadWeaponSkills).
 ---@return table headers, table skills
 local function ScanSkillLines()
     local headers, skills = {}, {}
@@ -148,17 +148,19 @@ end
 ---local Check if the skill is a weapon skill (locale-independent via cache)
 ---@param skillName string
 local function isWeaponSkill(skillName)
-    if weaponSkillNameCache then
-        return weaponSkillNameCache[skillName]
-    end
-    return Engine.WEAPON_SKILL_SEED[skillName]
+    return weaponSkillNameCache[skillName]
 end
 
 -- ******************************** ReadWeaponSkills *******************************
----local Every skill line, tagged with isWeapon.
+---local The skills to display, tagged with isWeapon. WoW Forever answers by skill
+---ID through C_SkillInfo; Classic Era has to scan the lines and work out which
+---are weapon skills. C_SkillInfo is asked first because other addons re-create
+---the old globals on Forever.
 local function ReadWeaponSkills()
-    if not weaponSkillNameCache then CacheWeaponSkillNames() end
+    local byID = Engine.ReadWeaponSkillsByID(C_SkillInfo)
+    if byID then return byID end
 
+    if not weaponSkillNameCache then CacheWeaponSkillNames() end
     local _, skills = ScanSkillLines()
     for i = 1, #skills do
         skills[i].isWeapon = isWeaponSkill(skills[i].name) and true or false
@@ -403,9 +405,9 @@ watcher:SetScript("OnEvent", function(_, event)
             end
         end
 
-        CacheWeaponSkillNames()
+        weaponSkillNameCache = nil
     elseif event == "SKILL_LINES_CHANGED" then
-        CacheWeaponSkillNames()
+        weaponSkillNameCache = nil
     elseif event == "CHAT_MSG_SKILL" or event == "PLAYER_LEVEL_UP" then
         if DB.Setting("PlayAudioNotification") then
             PlaySound(Engine.Sound(DB.Setting("NotificationSound")).id)

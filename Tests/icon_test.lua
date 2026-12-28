@@ -30,7 +30,7 @@ for key, path in pairs(Engine.ICONS) do
     count = count + 1
     H.ok(path:match("^Interface\\Icons\\") ~= nil, "ICONS." .. key .. " is an Interface\\Icons path")
 end
-H.eq(count, 16, "all 16 Classic Era weapon skills have an icon")
+H.eq(count, 17, "all 16 Classic Era weapon skills, plus Forever's Feral Combat, have an icon")
 
 -- Markup: size follows the large-icons toggle, trailing space always present.
 H.eq(Engine.IconMarkup("Swords", false),

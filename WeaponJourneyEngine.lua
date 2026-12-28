@@ -39,6 +39,7 @@ Engine.ICONS = {
     Bows              = "Interface\\Icons\\inv_weapon_bow_04",
     Crossbows         = "Interface\\Icons\\inv_weapon_crossbow_01",
     Daggers           = "Interface\\Icons\\inv_sword_31",
+    Feral_Combat      = "Interface\\Icons\\ability_druid_catform",
     Fist_Weapons      = "Interface\\Icons\\inv_gauntlets_28",
     Guns              = "Interface\\Icons\\inv_weapon_rifle_05",
     Maces             = "Interface\\Icons\\inv_mace_36",
@@ -182,6 +183,39 @@ function Engine.Sound(key)
         if sound.key == key then return sound end
     end
     return Engine.SOUNDS[1]
+end
+
+-- ── WoW Forever: weapon skills by ID ────────────────────────────────────────
+
+-- The skill lines Blizzard's own Skills panel treats as weapon skills on Forever
+-- (Camelot/SkillsFrame.lua), plus Defense, which Classic Era lists beside them.
+Engine.WEAPON_SKILL_IDS = {
+    43, 44, 45, 46, 54, -- Swords, Axes, Bows, Guns, Maces
+    55, 160, 172, -- Two-Handed Swords, Two-Handed Maces, Two-Handed Axes
+    136, 162, 173, 176, -- Staves, Fist Weapons / Unarmed, Daggers, Thrown
+    226, 228, 229, -- Crossbows, Wands, Polearms
+    3014, 95, -- Feral Combat, Defense
+}
+
+-- Read the weapon skills through C_SkillInfo (handed in, so this stays testable).
+-- By ID rather than by row: no header guessing, any locale, and a collapsed
+-- header in the Skills panel cannot hide anything. A skill the character lacks
+-- answers nil and is left out.
+---@param api table|nil the client's C_SkillInfo
+---@return table|nil skills ready for BuildList, sorted by name; nil when the client has no such API
+function Engine.ReadWeaponSkillsByID(api)
+    if not (api and api.GetSkillLineInfoByID) then return nil end
+    local skills = {}
+    for _, id in ipairs(Engine.WEAPON_SKILL_IDS) do
+        local info = api.GetSkillLineInfoByID(id)
+        if info then
+            skills[#skills + 1] = {
+                name = info.name, rank = info.rank, maxRank = info.maxRank, isWeapon = true,
+            }
+        end
+    end
+    table.sort(skills, function(a, b) return a.name < b.name end)
+    return skills
 end
 
 -- ── Equipped weapons ────────────────────────────────────────────────────────
