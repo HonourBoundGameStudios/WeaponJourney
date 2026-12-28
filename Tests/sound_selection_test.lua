@@ -29,7 +29,7 @@ stub("CreateFrame", function()
 end)
 stub("LibStub", function(lib)
     if lib ~= "LibDataBroker-1.1" then return nil end
-    return { NewDataObject = function(_, _, obj) feed = obj; return obj end }
+    return { NewDataObject = function(_, name, obj) if name == "WeaponJourney" then feed = obj end; return obj end }
 end)
 stub("GetNumSkillLines", function() return 0 end)
 stub("GetSkillLineInfo", function() end)

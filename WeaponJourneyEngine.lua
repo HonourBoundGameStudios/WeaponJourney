@@ -66,26 +66,23 @@ Engine.WEAPON_SKILL_SEED = {
 
 -- ── Formatting ───────────────────────────────────────────────────────────────
 
--- "245/300" with the current rank coloured by how close it is to the cap:
--- maxed green, >=90% yellow, >=80% orange, below that red. The "/max" half is
--- grey unless the skill is maxed, so a finished skill reads as entirely green.
+-- The colour of a rank, by how close it is to the cap: maxed green, >=90%
+-- yellow, >=80% orange, below that red.
+local function rankColor(rank, maxRank)
+    if rank == maxRank then return C.Green end
+    -- Guard the division: a skill line with no cap would otherwise blow up here.
+    local ratio = (maxRank and maxRank > 0) and (rank / maxRank) or 0
+    if ratio >= 0.90 then return C.Yellow end
+    if ratio >= 0.80 then return C.Orange end
+    return C.Red
+end
+
+-- "245/300" with the current rank in its rankColor. The "/max" half is grey
+-- unless the skill is maxed, so a finished skill reads as entirely green.
 ---@param rank number
 ---@param maxRank number
 function Engine.FormatRank(rank, maxRank)
-    local text = "" .. rank
-    -- Guard the division: a skill line with no cap would otherwise blow up here.
-    local ratio = (maxRank and maxRank > 0) and (rank / maxRank) or 0
-
-    if rank == maxRank then
-        text = C.Green .. text .. C.Reset
-    elseif ratio >= 0.90 then
-        text = C.Yellow .. text .. C.Reset
-    elseif ratio >= 0.80 then
-        text = C.Orange .. text .. C.Reset
-    else
-        text = C.Red .. text .. C.Reset
-    end
-
+    local text = rankColor(rank, maxRank) .. rank .. C.Reset
     if rank == maxRank then
         return text .. C.Green .. "/" .. maxRank .. C.Reset
     end
@@ -309,6 +306,28 @@ function Engine.BuildList(skills, opts)
         list = list .. "\n" .. opts.footer
     end
     return list
+end
+
+-- ── The grid ─────────────────────────────────────────────────────────────────
+
+-- One cell per learned weapon skill, sorted by name, for a display that draws a
+-- grid of icons with the rank on each. The bar's filters do not apply: the grid
+-- shows every skill. Colours are numbers (0..1), not escapes.
+---@param skills table see BuildList
+---@return table cells array of { key, label, icon, text, r, g, b }
+function Engine.GridCells(skills)
+    local cells = {}
+    for _, s in ipairs(skills) do
+        if s.isWeapon and s.rank and s.rank > 0 then
+            local r, g, b = rankColor(s.rank, s.maxRank):match("^|cff(%x%x)(%x%x)(%x%x)")
+            cells[#cells + 1] = {
+                key = s.name, label = s.name, icon = Engine.IconPath(s.name), text = "" .. s.rank,
+                r = tonumber(r, 16) / 255, g = tonumber(g, 16) / 255, b = tonumber(b, 16) / 255,
+            }
+        end
+    end
+    table.sort(cells, function(x, y) return x.key < y.key end)
+    return cells
 end
 
 -- Publish for the WoW client (global by contract); return for standalone use.

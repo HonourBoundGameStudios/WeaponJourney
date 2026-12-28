@@ -334,31 +334,62 @@ local function OpenContextMenu(frame)
     end)
 end
 
--- ******************************** The LibDataBroker data object *******************************
--- The one thing every display addon hosts. Displays call the scripts; we own
--- the text and icon and update them through WeaponJourney_RefreshButton.
+-- ******************************** The LibDataBroker data objects *******************************
+-- What every display addon hosts. Displays call the scripts; we own the
+-- content and update it through WeaponJourney_RefreshButton.
+local function OnClick(frame, button)
+    if button == "RightButton" then
+        OpenContextMenu(frame)
+    end
+end
+
+local function OnTooltipShow(tooltip)
+    -- Displays hand us their tooltip frame. AddLine does not split on
+    -- embedded newlines, so feed it one line at a time.
+    tooltip:AddLine("Weapon Journey")
+    for line in (WeaponJourney_GetTooltipText() .. "\n"):gmatch("(.-)\n") do
+        tooltip:AddLine(line)
+    end
+end
+
 local ldb = LibStub and LibStub("LibDataBroker-1.1", true)
-local dataObj
+local dataObj, gridObj
 if ldb then
     dataObj = ldb:NewDataObject(LDB_NAME, {
         type = "data source",
         label = "Weapon Journey",
         text = "\226\128\148",              -- em dash placeholder until the first refresh
         icon = ADDON_ICON,
-        OnClick = function(frame, button)
-            if button == "RightButton" then
-                OpenContextMenu(frame)
-            end
-        end,
-        OnTooltipShow = function(tooltip)
-            -- Displays hand us their tooltip frame. AddLine does not split on
-            -- embedded newlines, so feed it one line at a time.
-            tooltip:AddLine("Weapon Journey")
-            for line in (WeaponJourney_GetTooltipText() .. "\n"):gmatch("(.-)\n") do
-                tooltip:AddLine(line)
-            end
-        end,
+        OnClick = OnClick,
+        OnTooltipShow = OnTooltipShow,
     })
+
+    -- Every skill as a grid of cells (GRID-1), for a display that can draw one;
+    -- the others show `text`. No icon: a display may draw it instead of the grid.
+    gridObj = ldb:NewDataObject(LDB_NAME .. "_Grid", {
+        type = "data source",
+        label = "Weapon Journey Grid",
+        sigilRows = 2,
+        sigilCols = 2,
+        OnClick = OnClick,
+        OnTooltipShow = OnTooltipShow,
+    })
+end
+
+---local Publish the grid, but only when a cell changed: each write is a repaint.
+local lastGrid = ""
+local function RefreshGrid()
+    local cells = Engine.GridCells(ReadWeaponSkills())
+    local state, ranks = {}, {}
+    for i, cell in ipairs(cells) do
+        ranks[i] = cell.text
+        state[i] = table.concat({ cell.key, cell.text, cell.r, cell.g, cell.b }, ":")
+    end
+    local current = table.concat(state, "|")
+    if current == lastGrid then return end
+    lastGrid = current
+    gridObj.text = #cells > 0 and table.concat(ranks, " ") or nil
+    gridObj.sigilGrid = #cells > 0 and { version = 1, cells = cells } or nil
 end
 
 -- ******************************** WeaponJourney_RefreshButton *******************************
@@ -369,6 +400,7 @@ end
 function WeaponJourney_RefreshButton()
     if dataObj == nil then return end
     dataObj.text = WeaponJourney_GetButtonText()
+    RefreshGrid()
 end
 
 -- ******************************** Events *******************************
