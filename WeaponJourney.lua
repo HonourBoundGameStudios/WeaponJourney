@@ -35,9 +35,6 @@ local VERSION = (GetMeta and GetMeta("WeaponJourney", "Version")) or "dev"
 local LDB_NAME = "WeaponJourney"
 local ADDON_ICON = "Interface\\Icons\\INV_Sword_27"
 
--- ******************************** Sound Effects *******************************
-local sfkIndex = 6518 -- WISP sound
-
 -- ******************************** Debugging *******************************
 -- Titan_Debug is gone with the dependency. Same shape, ours: flip a topic to
 -- true and /reload to get output.
@@ -279,6 +276,20 @@ local function AddSkillsSubmenu(root)
     end
 end
 
+---local The "Notification Sound" submenu: pick one; picking plays it.
+local function AddSoundSubmenu(root)
+    local submenu = root:CreateButton("Notification Sound")
+    for _, sound in ipairs(Engine.SOUNDS) do
+        submenu:CreateRadio(sound.label,
+            function() return Engine.Sound(DB.Setting("NotificationSound")) == sound end,
+            function()
+                DB.Set("NotificationSound", sound.key)
+                PlaySound(sound.id)
+                return MenuResponse.Refresh -- a radio closes the menu otherwise
+            end)
+    end
+end
+
 local function OpenContextMenu(frame)
     if not MenuUtil then return end
     MenuUtil.CreateContextMenu(frame, function(_, root)
@@ -296,6 +307,7 @@ local function OpenContextMenu(frame)
         root:CreateCheckbox("Audio Notification",
             function() return DB.Setting("PlayAudioNotification") end,
             function() ToggleSetting("PlayAudioNotification") end)
+        AddSoundSubmenu(root)
         root:CreateCheckbox("Hide Maxed Skills",
             function() return DB.Setting("HideMaxedSkills") end,
             function() ToggleSetting("HideMaxedSkills") end)
@@ -396,7 +408,7 @@ watcher:SetScript("OnEvent", function(_, event)
         CacheWeaponSkillNames()
     elseif event == "CHAT_MSG_SKILL" or event == "PLAYER_LEVEL_UP" then
         if DB.Setting("PlayAudioNotification") then
-            PlaySound(sfkIndex)
+            PlaySound(Engine.Sound(DB.Setting("NotificationSound")).id)
         end
     end
 

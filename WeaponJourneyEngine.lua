@@ -159,6 +159,31 @@ function Engine.WeaponSkillNames(headers)
     return names
 end
 
+-- ── Notification sounds ─────────────────────────────────────────────────────
+
+-- The skill-up sounds on offer, in menu order; the first is the default. `key` is
+-- what gets saved, so never rename one. Apart from Wisp, every ID is in Blizzard's
+-- SoundKitConstants.lua for both Classic Era and WoW Forever.
+Engine.SOUNDS = {
+    { key = "Wisp",          label = "Wisp",           id = 6518 },
+    { key = "AuctionHouse",  label = "Auction House",  id = 5274 },
+    { key = "Coins",         label = "Coins",          id = 120 },
+    { key = "MapPing",       label = "Map Ping",       id = 3175 },
+    { key = "QuestComplete", label = "Quest Complete", id = 878 },
+    { key = "RaidWarning",   label = "Raid Warning",   id = 8959 },
+    { key = "ReadyCheck",    label = "Ready Check",    id = 8960 },
+    { key = "Whisper",       label = "Whisper",        id = 3081 },
+}
+
+---@param key string|nil the saved choice
+---@return table sound the matching Engine.SOUNDS entry, or the default for an unknown key
+function Engine.Sound(key)
+    for _, sound in ipairs(Engine.SOUNDS) do
+        if sound.key == key then return sound end
+    end
+    return Engine.SOUNDS[1]
+end
+
 -- ── Equipped weapons ────────────────────────────────────────────────────────
 
 -- The skill an equipped weapon uses. The client names weapon types and skills

@@ -20,6 +20,7 @@ DB.DEFAULTS = {
     ShowSkillIcons        = true,
     ShowLargeSkillIcons   = true,
     PlayAudioNotification = true,
+    NotificationSound     = "Wisp", -- a key of Engine.SOUNDS
     HideMaxedSkills       = false,
     EquippedWeaponsOnly   = false,
 }
@@ -45,6 +46,11 @@ function DB.Setting(key)
     local value = DB.Get().settings[key]
     if value == nil then return DB.DEFAULTS[key] end
     return value
+end
+
+---@param key string one of DB.DEFAULTS
+function DB.Set(key, value)
+    DB.Get().settings[key] = value
 end
 
 -- Flip a boolean setting and return the new value.

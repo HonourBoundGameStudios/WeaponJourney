@@ -48,6 +48,7 @@ local function menuLevel()
     local level = { order = {}, boxes = {} }
     function level.CreateTitle() end
     function level.CreateDivider() end
+    function level.CreateRadio() end
     function level.CreateCheckbox(_, label, isChecked, onToggle)
         level.order[#level.order + 1] = label
         level.boxes[label] = { isChecked = isChecked, toggle = onToggle }

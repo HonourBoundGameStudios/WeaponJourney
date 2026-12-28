@@ -49,6 +49,14 @@ H.eq(DB.Setting("HideMaxedSkills"), true, "and the new value persists")
 H.eq(DB.Toggle("HideMaxedSkills"), false, "toggle back")
 H.eq(DB.Toggle("ShowSkillIcons"), false, "toggling a default-on setting turns it off")
 
+-- ── Set ─────────────────────────────────────────────────────────────────────────
+
+fresh()
+H.eq(DB.Setting("NotificationSound"), "Wisp", "the notification sound defaults to Wisp")
+DB.Set("NotificationSound", "MapPing")
+DB.Init()
+H.eq(DB.Setting("NotificationSound"), "MapPing", "a set value survives Init")
+
 -- ── Hidden skills ────────────────────────────────────────────────────────────
 
 fresh()
