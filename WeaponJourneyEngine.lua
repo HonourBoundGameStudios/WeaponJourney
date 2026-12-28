@@ -159,16 +159,51 @@ function Engine.WeaponSkillNames(headers)
     return names
 end
 
+-- ── Equipped weapons ────────────────────────────────────────────────────────
+
+-- The skill an equipped weapon uses. The client names weapon types and skills
+-- separately: an exact match wins ("Two-Handed Swords"), else the longest skill
+-- name inside the type name ("Swords" in "One-Handed Swords").
+local function skillForWeapon(skills, typeName)
+    local wanted = typeName:lower()
+    local best = nil
+    for _, s in ipairs(skills) do
+        local name = s.name:lower()
+        if s.isWeapon and wanted:find(name, 1, true) and (not best or #name > #best) then
+            best = s.name
+        end
+    end
+    return best
+end
+
+-- The names of the skills the equipped weapons use.
+---@param skills table see BuildList
+---@param equipped table one list of candidate type names per weapon, tried in order
+---@return table|nil set of name -> true; nil when a weapon matches no skill
+function Engine.EquippedSkillNames(skills, equipped)
+    local names = {}
+    for _, typeNames in ipairs(equipped) do
+        local skill = nil
+        for _, typeName in ipairs(typeNames) do
+            skill = skill or skillForWeapon(skills, typeName)
+        end
+        if not skill then return nil end
+        names[skill] = true
+    end
+    return names
+end
+
 -- ── The display pipeline ─────────────────────────────────────────────────────
 
 -- Build the display string from scanned skill lines.
 --
 -- The one function behind both surfaces: the horizontal bar text (entries joined
 -- by spaces, honouring every toggle) and the vertical tooltip body (one entry per
--- line, labels and icons forced on, maxed skills always kept, wrapped in rules).
+-- line, labels and icons forced on, no skill hidden, wrapped in rules).
 --
 ---@param skills table array of { name, rank, maxRank, isWeapon }
----@param opts table|nil { labels, icons, largeIcons, hideMaxed, vertical, footer, empty }
+---@param opts table|nil { labels, icons, largeIcons, hideMaxed, only, vertical, footer, empty }
+--- `only` is a set of skill names; the bar then lists no others (nil lists all)
 ---@return string
 function Engine.BuildList(skills, opts)
     opts = opts or {}
@@ -181,7 +216,8 @@ function Engine.BuildList(skills, opts)
     for i = 1, #skills do
         local s = skills[i]
         local maxed = s.rank and s.maxRank and s.rank == s.maxRank
-        local hidden = (not vertical) and opts.hideMaxed and maxed
+        local unequipped = opts.only and not opts.only[s.name]
+        local hidden = (not vertical) and ((opts.hideMaxed and maxed) or unequipped)
         if s.isWeapon and s.rank and s.rank > 0 and not hidden then
             local icon = showIcons and Engine.IconMarkup(s.name, opts.largeIcons) or ""
             local label = showLabels and Engine.FormatName(s.name) or ""

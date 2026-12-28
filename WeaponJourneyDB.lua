@@ -21,6 +21,7 @@ DB.DEFAULTS = {
     ShowLargeSkillIcons   = true,
     PlayAudioNotification = true,
     HideMaxedSkills       = false,
+    EquippedWeaponsOnly   = false,
 }
 
 -- Ensure the saved table exists and has the expected shape (merge, never

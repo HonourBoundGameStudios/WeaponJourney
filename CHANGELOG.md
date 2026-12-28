@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- **Equipped Weapons Only** option in the right-click menu: the bar shows only the skills of the weapons you have equipped. The tooltip still lists every skill.
+
 ### Fixed
 - Collapsing the Weapon Skills section in the Skills panel no longer makes the addon lose your weapon skills or show another category in their place.
 

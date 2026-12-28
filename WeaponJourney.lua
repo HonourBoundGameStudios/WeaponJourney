@@ -157,6 +157,42 @@ local function isWeaponSkill(skillName)
     return Engine.WEAPON_SKILL_SEED[skillName]
 end
 
+-- ******************************** ReadEquippedWeapons *******************************
+local WEAPON_CLASS = 2
+local FIST_WEAPON = 13
+local NO_SKILL = { [14] = true, [20] = true } -- miscellaneous (tools), fishing poles
+local MAIN_HAND, OFF_HAND, RANGED = 16, 17, 18
+local UNARMED_SPELL = 203
+
+---local The equipped weapons as Engine.EquippedSkillNames takes them: one list of
+---candidate names per weapon, in the client's language. An empty main hand is
+---Unarmed. Fist weapons and Unarmed stand in for each other, because WoW Forever
+---has one skill for both.
+---@return table|nil equipped nil when the client cannot answer
+local function ReadEquippedWeapons()
+    local itemInfo = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    local typeName = (C_Item and C_Item.GetItemSubClassInfo) or GetItemSubClassInfo
+    local spellName = (C_Spell and C_Spell.GetSpellName) or GetSpellInfo
+    if not (itemInfo and typeName and spellName) then return nil end
+
+    local fist = typeName(WEAPON_CLASS, FIST_WEAPON) or ""
+    local unarmed = spellName(UNARMED_SPELL) or ""
+    local equipped = {}
+    for _, slot in ipairs({ MAIN_HAND, OFF_HAND, RANGED }) do
+        local itemID = GetInventoryItemID("player", slot)
+        if itemID then
+            local _, _, _, _, _, class, subclass = itemInfo(itemID)
+            if class == WEAPON_CLASS and not NO_SKILL[subclass] then
+                tinsert(equipped, subclass == FIST_WEAPON and { fist, unarmed }
+                    or { typeName(WEAPON_CLASS, subclass) or "" })
+            end
+        elseif slot == MAIN_HAND then
+            tinsert(equipped, { unarmed, fist })
+        end
+    end
+    return equipped
+end
+
 -- ******************************** GetWeaponSkillsList *******************************
 ---local Get the list of weapon skills and their current levels.
 ---Thin: scan, tag which lines are weapon skills, read the settings, and let the
@@ -167,6 +203,12 @@ local function GetWeaponSkillsList(verticalAlignment)
     local _, skills = ScanSkillLines()
     for i = 1, #skills do
         skills[i].isWeapon = isWeaponSkill(skills[i].name) and true or false
+    end
+
+    local only = nil
+    if not verticalAlignment and DB.Setting("EquippedWeaponsOnly") then
+        local equipped = ReadEquippedWeapons()
+        only = equipped and Engine.EquippedSkillNames(skills, equipped)
     end
 
     -- Vertical tooltip only (never the bar): the Honour Bound Game Studios
@@ -183,6 +225,7 @@ local function GetWeaponSkillsList(verticalAlignment)
         icons      = DB.Setting("ShowSkillIcons"),
         largeIcons = DB.Setting("ShowLargeSkillIcons"),
         hideMaxed  = DB.Setting("HideMaxedSkills"),
+        only       = only,
         footer     = footer,
         empty      = Colors.LightGray .. "No weapon skills" .. Colors.Reset,
     })
@@ -231,6 +274,9 @@ local function OpenContextMenu(frame)
         root:CreateCheckbox("Hide Maxed Skills",
             function() return DB.Setting("HideMaxedSkills") end,
             function() ToggleSetting("HideMaxedSkills") end)
+        root:CreateCheckbox("Equipped Weapons Only",
+            function() return DB.Setting("EquippedWeaponsOnly") end,
+            function() ToggleSetting("EquippedWeaponsOnly") end)
         root:CreateDivider()
         root:CreateCheckbox("Show minimap button",
             function() return not DB.Minimap().hide end,
@@ -296,6 +342,7 @@ watcher:RegisterEvent("PLAYER_ENTERING_WORLD")
 watcher:RegisterEvent("SKILL_LINES_CHANGED")
 watcher:RegisterEvent("CHAT_MSG_SKILL")
 watcher:RegisterEvent("PLAYER_LEVEL_UP")
+watcher:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 
 watcher:SetScript("OnEvent", function(_, event)
     if changingHeaders then return end -- our own expand/collapse, not a skill change
