@@ -77,6 +77,42 @@ StaticPopupDialogs["WEAPONJOURNEY_ABOUT"] = {
     preferredIndex = 3,
 }
 
+-- ******************************** Collapsed headers *******************************
+-- The client does not list the skills under a collapsed Skills-panel header, so
+-- those headers are opened for the scan and closed again after it (BUG-1).
+-- Both calls fire SKILL_LINES_CHANGED before they return; while changingHeaders is
+-- set the event handler ignores it, or every scan would start another.
+local changingHeaders = false
+
+---local Open every collapsed header.
+---@return table|nil opened set of header names, nil when none was collapsed
+local function ExpandCollapsedHeaders()
+    if not (ExpandSkillHeader and CollapseSkillHeader) then return nil end
+    local opened = nil
+    changingHeaders = true
+    for i = GetNumSkillLines(), 1, -1 do -- last to first: opening one moves the rows after it
+        local name, isHdr, isExpanded = GetSkillLineInfo(i)
+        if isHdr and not isExpanded then
+            opened = opened or {}
+            opened[name] = true
+            ExpandSkillHeader(i)
+        end
+    end
+    changingHeaders = false
+    return opened
+end
+
+---local Close the headers ExpandCollapsedHeaders opened.
+---@param opened table set of header names
+local function CollapseHeaders(opened)
+    changingHeaders = true
+    for i = GetNumSkillLines(), 1, -1 do
+        local name, isHdr = GetSkillLineInfo(i)
+        if isHdr and opened[name] then CollapseSkillHeader(i) end
+    end
+    changingHeaders = false
+end
+
 -- ******************************** ScanSkillLines *******************************
 ---local Read every skill line out of the client into a plain array the engine
 ---can work on: { name, rank, maxRank, isAbandonable } plus the header grouping.
@@ -85,6 +121,7 @@ StaticPopupDialogs["WEAPONJOURNEY_ABOUT"] = {
 local function ScanSkillLines()
     local headers, skills = {}, {}
     local current = nil
+    local opened = ExpandCollapsedHeaders()
     for i = 1, GetNumSkillLines() do
         local name, isHdr, _, rank, _, _, maxRank, isAband = GetSkillLineInfo(i)
         if isHdr then
@@ -96,6 +133,7 @@ local function ScanSkillLines()
             if current then tinsert(current.children, skill) end
         end
     end
+    if opened then CollapseHeaders(opened) end
     return headers, skills
 end
 
@@ -260,6 +298,7 @@ watcher:RegisterEvent("CHAT_MSG_SKILL")
 watcher:RegisterEvent("PLAYER_LEVEL_UP")
 
 watcher:SetScript("OnEvent", function(_, event)
+    if changingHeaders then return end -- our own expand/collapse, not a skill change
     DebugOut("Events", "OnEvent " .. tostring(event))
 
     if event == "PLAYER_ENTERING_WORLD" then

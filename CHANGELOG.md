@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- Collapsing the Weapon Skills section in the Skills panel no longer makes the addon lose your weapon skills or show another category in their place.
+
 ## [1.3.0] - 2026-09-07
 
 ### Changed
