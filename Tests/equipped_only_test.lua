@@ -93,7 +93,7 @@ stub("MenuUtil", {
         build(frame, {
             CreateTitle = function() end,
             CreateDivider = function() end,
-            CreateButton = function() end,
+            CreateButton = function() return { CreateCheckbox = function() end } end,
             CreateCheckbox = function(_, label, isChecked, onToggle)
                 checkboxes[label] = { isChecked = isChecked, toggle = onToggle }
             end,

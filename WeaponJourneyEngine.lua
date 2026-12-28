@@ -202,7 +202,8 @@ end
 -- line, labels and icons forced on, no skill hidden, wrapped in rules).
 --
 ---@param skills table array of { name, rank, maxRank, isWeapon }
----@param opts table|nil { labels, icons, largeIcons, hideMaxed, only, vertical, footer, empty }
+---@param opts table|nil { labels, icons, largeIcons, hideMaxed, hidden, only, vertical, footer, empty }
+--- `hidden` is a set of skill names the bar leaves out
 --- `only` is a set of skill names; the bar then lists no others (nil lists all)
 ---@return string
 function Engine.BuildList(skills, opts)
@@ -217,7 +218,8 @@ function Engine.BuildList(skills, opts)
         local s = skills[i]
         local maxed = s.rank and s.maxRank and s.rank == s.maxRank
         local unequipped = opts.only and not opts.only[s.name]
-        local hidden = (not vertical) and ((opts.hideMaxed and maxed) or unequipped)
+        local unwanted = opts.hidden and opts.hidden[s.name]
+        local hidden = (not vertical) and ((opts.hideMaxed and maxed) or unequipped or unwanted)
         if s.isWeapon and s.rank and s.rank > 0 and not hidden then
             local icon = showIcons and Engine.IconMarkup(s.name, opts.largeIcons) or ""
             local label = showLabels and Engine.FormatName(s.name) or ""

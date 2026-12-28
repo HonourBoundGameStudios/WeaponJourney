@@ -55,6 +55,24 @@ function DB.Toggle(key)
     return d.settings[key]
 end
 
+-- ── Hidden skills ────────────────────────────────────────────────────────────
+
+-- The skills the player took off the bar: a set of name -> true, in the client's
+-- language. Only hidden skills are stored, so a newly learned one shows up.
+function DB.HiddenSkills()
+    local d = DB.Get()
+    d.hiddenSkills = d.hiddenSkills or {}
+    return d.hiddenSkills
+end
+
+---@param skillName string
+function DB.ToggleSkill(skillName)
+    local hidden = DB.HiddenSkills()
+    hidden[skillName] = not hidden[skillName] or nil
+end
+
+-- ── Host and minimap ─────────────────────────────────────────────────────────
+
 -- Is Titan Panel around to host the bar? Two independent signals so the answer
 -- holds whatever the addon load order was. Only meaningful at/after login.
 function DB.TitanPresent()

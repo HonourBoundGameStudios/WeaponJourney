@@ -49,6 +49,18 @@ H.eq(DB.Setting("HideMaxedSkills"), true, "and the new value persists")
 H.eq(DB.Toggle("HideMaxedSkills"), false, "toggle back")
 H.eq(DB.Toggle("ShowSkillIcons"), false, "toggling a default-on setting turns it off")
 
+-- ── Hidden skills ────────────────────────────────────────────────────────────
+
+fresh()
+H.eq(next(DB.HiddenSkills()), nil, "no skill is hidden by default")
+DB.ToggleSkill("Axes")
+H.eq(DB.HiddenSkills().Axes, true, "toggling a skill hides it")
+H.eq(DB.HiddenSkills().Swords, nil, "and no other")
+DB.Init()
+H.eq(DB.HiddenSkills().Axes, true, "the choice survives Init")
+DB.ToggleSkill("Axes")
+H.eq(next(DB.HiddenSkills()), nil, "toggling again leaves nothing stored")
+
 -- ── Minimap ──────────────────────────────────────────────────────────────────
 
 -- TitanPresent reads two client globals; stub them the way the client would.

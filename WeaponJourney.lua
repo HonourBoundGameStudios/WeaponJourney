@@ -157,6 +157,18 @@ local function isWeaponSkill(skillName)
     return Engine.WEAPON_SKILL_SEED[skillName]
 end
 
+-- ******************************** ReadWeaponSkills *******************************
+---local Every skill line, tagged with isWeapon.
+local function ReadWeaponSkills()
+    if not weaponSkillNameCache then CacheWeaponSkillNames() end
+
+    local _, skills = ScanSkillLines()
+    for i = 1, #skills do
+        skills[i].isWeapon = isWeaponSkill(skills[i].name) and true or false
+    end
+    return skills
+end
+
 -- ******************************** ReadEquippedWeapons *******************************
 local WEAPON_CLASS = 2
 local FIST_WEAPON = 13
@@ -195,15 +207,10 @@ end
 
 -- ******************************** GetWeaponSkillsList *******************************
 ---local Get the list of weapon skills and their current levels.
----Thin: scan, tag which lines are weapon skills, read the settings, and let the
+---Thin: read the weapon skills, read the settings, and let the
 ---engine assemble the string (both the bar text and the tooltip body).
 local function GetWeaponSkillsList(verticalAlignment)
-    if not weaponSkillNameCache then CacheWeaponSkillNames() end
-
-    local _, skills = ScanSkillLines()
-    for i = 1, #skills do
-        skills[i].isWeapon = isWeaponSkill(skills[i].name) and true or false
-    end
+    local skills = ReadWeaponSkills()
 
     local only = nil
     if not verticalAlignment and DB.Setting("EquippedWeaponsOnly") then
@@ -225,6 +232,7 @@ local function GetWeaponSkillsList(verticalAlignment)
         icons      = DB.Setting("ShowSkillIcons"),
         largeIcons = DB.Setting("ShowLargeSkillIcons"),
         hideMaxed  = DB.Setting("HideMaxedSkills"),
+        hidden     = DB.HiddenSkills(),
         only       = only,
         footer     = footer,
         empty      = Colors.LightGray .. "No weapon skills" .. Colors.Reset,
@@ -254,6 +262,23 @@ local function ToggleSetting(key)
     WeaponJourney_RefreshButton()
 end
 
+---local The "Skills on Bar" submenu: one checkbox per learned weapon skill.
+local function AddSkillsSubmenu(root)
+    local submenu = nil
+    for _, skill in ipairs(ReadWeaponSkills()) do
+        if skill.isWeapon and skill.rank and skill.rank > 0 then
+            local name = skill.name
+            submenu = submenu or root:CreateButton("Skills on Bar")
+            submenu:CreateCheckbox(name,
+                function() return not DB.HiddenSkills()[name] end,
+                function()
+                    DB.ToggleSkill(name)
+                    WeaponJourney_RefreshButton()
+                end)
+        end
+    end
+end
+
 local function OpenContextMenu(frame)
     if not MenuUtil then return end
     MenuUtil.CreateContextMenu(frame, function(_, root)
@@ -277,6 +302,7 @@ local function OpenContextMenu(frame)
         root:CreateCheckbox("Equipped Weapons Only",
             function() return DB.Setting("EquippedWeaponsOnly") end,
             function() ToggleSetting("EquippedWeaponsOnly") end)
+        AddSkillsSubmenu(root)
         root:CreateDivider()
         root:CreateCheckbox("Show minimap button",
             function() return not DB.Minimap().hide end,
