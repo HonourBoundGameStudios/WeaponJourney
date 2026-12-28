@@ -340,7 +340,7 @@ local dataObj
 if ldb then
     dataObj = ldb:NewDataObject(LDB_NAME, {
         type = "data source",
-        label = "Weapon Skills",
+        label = "Weapon Journey",
         text = "\226\128\148",              -- em dash placeholder until the first refresh
         icon = ADDON_ICON,
         OnClick = function(frame, button)

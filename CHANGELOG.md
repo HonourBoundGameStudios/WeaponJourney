@@ -7,6 +7,9 @@
 - **Skills on Bar** submenu in the right-click menu: uncheck a weapon skill to take it off the bar. The tooltip still lists every skill.
 - **Notification Sound** submenu in the right-click menu: choose the sound a skill-up plays. Picking one plays it, so you can try them. Wisp is still the default.
 
+### Changed
+- The addon is now listed as "Weapon Journey" in display plugin lists (Titan Panel, Bazooka and others), instead of "Weapon Skills".
+
 ### Fixed
 - Collapsing the Weapon Skills section in the Skills panel no longer makes the addon lose your weapon skills or show another category in their place.
 

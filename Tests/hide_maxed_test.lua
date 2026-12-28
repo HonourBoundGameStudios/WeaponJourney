@@ -56,6 +56,8 @@ stub("MenuUtil", {
 
 for _, file in ipairs({ "WeaponJourneyEngine.lua", "WeaponJourneyDB.lua", "WeaponJourney.lua" }) do dofile(file) end
 
+H.eq(feed.label, "Weapon Journey", "display add-on lists show the addon's name")
+
 local function bar(text) return feed.text:find(text, 1, true) ~= nil end
 local function tooltip(text)
     local shown = {}
