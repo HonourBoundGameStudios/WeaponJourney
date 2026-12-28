@@ -6,7 +6,7 @@
 - **Equipped Weapons Only** option in the right-click menu: the bar shows only the skills of the weapons you have equipped. The tooltip still lists every skill.
 - **Skills on Bar** submenu in the right-click menu: uncheck a weapon skill to take it off the bar. The tooltip still lists every skill.
 - **Notification Sound** submenu in the right-click menu: choose the sound a skill-up plays. Picking one plays it, so you can try them. Wisp is still the default.
-- **Weapon skill grid:** a second feed, "Weapon Journey Grid", carries every weapon skill as an icon with its rank. Displays that cannot draw a grid show the ranks as text.
+- **Weapon skill grid:** a second feed, "Weapon Journey Grid", carries your weapon skills as icons with their ranks. **Hide Maxed Skills** applies to it too. Displays that cannot draw a grid show the ranks as text.
 - **WoW Forever support.** The same download now runs on both Classic Era and WoW Forever (interface 16001).
 
 ### Changed

@@ -364,7 +364,7 @@ if ldb then
         OnTooltipShow = OnTooltipShow,
     })
 
-    -- Every skill as a grid of cells (GRID-1), for a display that can draw one;
+    -- The skills as a grid of cells (GRID-1), for a display that can draw one;
     -- the others show `text`. No icon: a display may draw it instead of the grid.
     gridObj = ldb:NewDataObject(LDB_NAME .. "_Grid", {
         type = "data source",
@@ -379,7 +379,7 @@ end
 ---local Publish the grid, but only when a cell changed: each write is a repaint.
 local lastGrid = ""
 local function RefreshGrid()
-    local cells = Engine.GridCells(ReadWeaponSkills())
+    local cells = Engine.GridCells(ReadWeaponSkills(), DB.Setting("HideMaxedSkills"))
     local state, ranks = {}, {}
     for i, cell in ipairs(cells) do
         ranks[i] = cell.text

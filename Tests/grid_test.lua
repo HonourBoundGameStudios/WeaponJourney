@@ -35,6 +35,10 @@ H.eq(rgb(cells[3]), barRgb(95), "95%: the bar's yellow")
 H.eq(rgb(cells[4]), barRgb(71), "71%: the bar's red")
 H.eq(#Engine.GridCells({}), 0, "no skills -> no cells")
 
+local unfinished = Engine.GridCells({ skill("Swords", 71, 100), skill("Axes", 100, 100) }, true)
+H.eq(#unfinished, 1, "hideMaxed leaves the maxed skill out")
+H.eq(unfinished[1].key, "Swords", "and keeps the unfinished one")
+
 -- ── The feed ─────────────────────────────────────────────────────────────────
 
 local stubbed = {}
@@ -77,10 +81,10 @@ H.eq(grid.text, nil, "and no text")
 
 rows[43] = { name = "Swords", rank = 71, maxRank = 95 }
 rows[44] = { name = "Axes", rank = 95, maxRank = 95 }
-WeaponJourneyDB.HideMaxedSkills = true
+WeaponJourney_DB.ToggleSkill("Swords")
 onEvent(nil, "SKILL_LINES_CHANGED")
 H.eq(grid.sigilGrid.version, 1, "contract version")
-H.eq(#grid.sigilGrid.cells, 2, "every skill, whatever the bar hides")
+H.eq(#grid.sigilGrid.cells, 2, "every skill, one taken off the bar too")
 H.eq(grid.text, "95 71", "the ranks alone where a display has no grid")
 
 local before, count = grid.sigilGrid, writes
@@ -90,6 +94,18 @@ rows[43].rank = 72
 onEvent(nil, "CHAT_MSG_SKILL")
 H.ok(grid.sigilGrid ~= before, "a skill-up assigns a fresh table")
 H.eq(before.cells[2].text, "71", "and leaves the old one alone")
+
+-- Hide Maxed Skills is the one filter the grid shares with the bar.
+WeaponJourney_DB.Set("HideMaxedSkills", true)
+WeaponJourney_RefreshButton()
+H.eq(#grid.sigilGrid.cells, 1, "Hide Maxed Skills on: the maxed skill leaves the grid")
+H.eq(grid.text, "72", "and the text")
+rows[43].rank = 95
+onEvent(nil, "CHAT_MSG_SKILL")
+H.eq(grid.sigilGrid, nil, "every skill maxed: no grid")
+WeaponJourney_DB.Set("HideMaxedSkills", false)
+WeaponJourney_RefreshButton()
+H.eq(#grid.sigilGrid.cells, 2, "switched off: they all return")
 
 local shown = {}
 grid.OnTooltipShow({ AddLine = function(_, line) shown[#shown + 1] = line end })

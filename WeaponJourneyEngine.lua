@@ -311,14 +311,16 @@ end
 -- ── The grid ─────────────────────────────────────────────────────────────────
 
 -- One cell per learned weapon skill, sorted by name, for a display that draws a
--- grid of icons with the rank on each. The bar's filters do not apply: the grid
--- shows every skill. Colours are numbers (0..1), not escapes.
+-- grid of icons with the rank on each. Hide Maxed is the only bar filter that
+-- applies. Colours are numbers (0..1), not escapes.
 ---@param skills table see BuildList
+---@param hideMaxed boolean|nil leave out the skills at their cap
 ---@return table cells array of { key, label, icon, text, r, g, b }
-function Engine.GridCells(skills)
+function Engine.GridCells(skills, hideMaxed)
     local cells = {}
     for _, s in ipairs(skills) do
-        if s.isWeapon and s.rank and s.rank > 0 then
+        local hidden = hideMaxed and s.rank == s.maxRank
+        if s.isWeapon and s.rank and s.rank > 0 and not hidden then
             local r, g, b = rankColor(s.rank, s.maxRank):match("^|cff(%x%x)(%x%x)(%x%x)")
             cells[#cells + 1] = {
                 key = s.name, label = s.name, icon = Engine.IconPath(s.name), text = "" .. s.rank,
